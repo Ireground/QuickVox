@@ -3,19 +3,22 @@
 namespace
 {
     // HatsOff light scheme
-    const juce::Colour cBg      { 0xFF141414 };
-    const juce::Colour cPanel   { 0xFFE4E4E1 };
-    const juce::Colour cInset   { 0xFFC9C9C5 };
-    const juce::Colour cInset2  { 0xFFBBBBB7 };
-    const juce::Colour cLabel   { 0xFF5C5C59 };
-    const juce::Colour cText    { 0xFF1C1C1A };
-    const juce::Colour cTrack   { 0xFFB4B4B0 };
-    const juce::Colour cOrange  { 0xFFEF5C25 };
-    const juce::Colour cBlue    { 0xFF3960B6 };
-    const juce::Colour cBlueH   { 0xFF2F519C };
-    const juce::Colour cTeal    { 0xFF2D908B };
-    const juce::Colour cPurple  { 0xFF8A4AB8 };
-    const juce::Colour cGreen   { 0xFF23955F };
+    // StageDeck (FabFilter Pro-R-like) dark blue scheme
+    const juce::Colour cBgTop   { 0xFF22303F };
+    const juce::Colour cBg      { 0xFF111A23 };
+    const juce::Colour cPanel   { 0xFF0E161F };
+    const juce::Colour cInset   { 0xFF18232F };
+    const juce::Colour cInset2  { 0xFF223142 };
+    const juce::Colour cLabel   { 0xFF8394A6 };
+    const juce::Colour cText    { 0xFFE9EEF3 };
+    const juce::Colour cTrack   { 0xFF2C3B4C };
+    const juce::Colour cOnAcc   { 0xFF0D151D };   // dark text on coloured pills
+    const juce::Colour cOrange  { 0xFFF2C14E };   // gold
+    const juce::Colour cBlue    { 0xFF5AB4E8 };
+    const juce::Colour cBlueH   { 0xFF479FD2 };
+    const juce::Colour cTeal    { 0xFF4FC7B4 };
+    const juce::Colour cPurple  { 0xFFA48CF0 };
+    const juce::Colour cGreen   { 0xFF4CC38A };
 
     juce::Font mono (float size, bool bold = false)
     {
@@ -37,6 +40,13 @@ namespace
 QuickVoxEditor::QuickVoxEditor (QuickVoxProcessor& p)
     : AudioProcessorEditor (p), proc (p)
 {
+    // dark blue popup menus to match the StageDeck scheme
+    auto& lf = getLookAndFeel();
+    lf.setColour (juce::PopupMenu::backgroundColourId, cPanel);
+    lf.setColour (juce::PopupMenu::textColourId, cText);
+    lf.setColour (juce::PopupMenu::highlightedBackgroundColourId, cBlue.withAlpha (0.35f));
+    lf.setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+
     using R = juce::Rectangle<float>;
     pHeader  = R (10, 10, 740, 46);
     bSize    = R (300, 23, 96, 20);
@@ -145,7 +155,7 @@ QuickVoxEditor::Target QuickVoxEditor::findTarget (juce::Point<float> pt) const
     if (bSnap.contains (pt)) return { SnapBtn, -1 };
     if (noteBox.contains (pt)) return { NoteBox, -1 };
     for (int i = 0; i < (int) sliders.size(); ++i)
-        if (trackRect (sliders[(size_t) i]).expanded (6, 0).contains (pt)) return { Slider, i };
+        if (trackRect (sliders[(size_t) i]).expanded (9, 1).contains (pt)) return { Slider, i };
     return {};
 }
 
@@ -308,7 +318,8 @@ void QuickVoxEditor::drawPill (juce::Graphics& g, juce::Rectangle<float> r, cons
 
 void QuickVoxEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (cBg);
+    g.setGradientFill (juce::ColourGradient (cBgTop, 0, 0, cBg, 0, (float) getHeight(), false));
+    g.fillAll();
     g.addTransform (juce::AffineTransform::scale (uiScale()));
     auto hov = [this] (Kind k, int idx = -1) { return hover.kind == k && hover.index == idx && active.kind == None; };
 
@@ -324,7 +335,7 @@ void QuickVoxEditor::paint (juce::Graphics& g)
     g.setFont (mono (25.0f, true));
     g.setColour (cText);
     g.drawText ("QUICK", pHeader.getX() + 16, pHeader.getY(), 90, pHeader.getHeight(), juce::Justification::centredLeft);
-    g.setColour (cOrange);
+    g.setColour (cBlue);
     g.drawText ("VOX", pHeader.getX() + 16 + 70, pHeader.getY(), 90, pHeader.getHeight(), juce::Justification::centredLeft);
     g.setFont (mono (11.0f));
     g.setColour (cLabel);
@@ -344,7 +355,7 @@ void QuickVoxEditor::paint (juce::Graphics& g)
         else if (mode == 1) st = "NOTE" + dotSep + noteName ((int) value ("note")) + chordShort[chord];
         else                st = "MIDI" + dotSep + juce::String (held) + (held == 1 ? " NOTE" : " NOTES");
         const float pw = st.length() * 6.4f + 22.0f;
-        drawPill (g, { pHeader.getRight() - 14 - pw, pHeader.getY() + 13, pw, 20 }, st, cTeal, juce::Colours::white, 11.0f);
+        drawPill (g, { pHeader.getRight() - 14 - pw, pHeader.getY() + 13, pw, 20 }, st, cTeal, cOnAcc, 11.0f);
     }
 
     // ---------- carrier ----------
@@ -354,7 +365,7 @@ void QuickVoxEditor::paint (juce::Graphics& g)
         const bool on = mode == i;
         drawPill (g, modeBtns[(size_t) i], modeLabels[i],
                   on ? (hov (ModeBtn, i) ? cBlueH : cBlue) : (hov (ModeBtn, i) ? cInset2 : cInset),
-                  on ? juce::Colours::white : cText);
+                  on ? cOnAcc : cText);
     }
     const bool chordOn = mode != 2;
     g.setFont (mono (11.0f));
@@ -364,7 +375,7 @@ void QuickVoxEditor::paint (juce::Graphics& g)
     {
         const bool on = chord == i;
         auto fill = on ? cBlue : (hov (ChordBtn, i) ? cInset2 : cInset);
-        auto txt = on ? juce::Colours::white : cText;
+        auto txt = on ? cOnAcc : cText;
         if (! chordOn) { fill = fill.withAlpha (0.4f); txt = txt.withAlpha (0.5f); }
         drawPill (g, chordBtns[(size_t) i], chordLabels[i], fill, txt, 10.5f);
     }
@@ -392,7 +403,7 @@ void QuickVoxEditor::paint (juce::Graphics& g)
     {
         const bool en = mode == 0;
         auto fill = snap ? cBlue : (hov (SnapBtn) ? cInset2 : cInset);
-        auto txt = snap ? juce::Colours::white : cText;
+        auto txt = snap ? cOnAcc : cText;
         if (! en) { fill = fill.withAlpha (0.4f); txt = txt.withAlpha (0.5f); }
         drawPill (g, bSnap, snap ? "SNAP ON" : "SNAP OFF", fill, txt);
         g.setFont (mono (10.0f));
@@ -419,17 +430,25 @@ void QuickVoxEditor::paint (juce::Graphics& g)
         const float n = param (s.id)->getValue();
         const float y = tr.getCentreY();
         g.setColour (cTrack);
-        g.fillRect (tr.getX(), y - 1, tr.getWidth(), 2.0f);
-        g.setColour (s.col);
+        g.fillRoundedRectangle (tr.getX(), y - 2, tr.getWidth(), 4.0f, 2.0f);
+        g.setColour (s.col.withAlpha (hot ? 1.0f : 0.85f));
+        const float hx = tr.getX() + n * tr.getWidth();
         if (juce::String (s.id) == "formant")     // bipolar: fill from the centre
         {
-            const float cx = tr.getX() + 0.5f * tr.getWidth(), hx = tr.getX() + n * tr.getWidth();
-            g.fillRect (std::min (cx, hx), y - 1, std::abs (hx - cx), 2.0f);
+            const float cx = tr.getX() + 0.5f * tr.getWidth();
+            g.fillRect (std::min (cx, hx), y - 2, std::abs (hx - cx), 4.0f);
         }
         else
-            g.fillRect (tr.getX(), y - 1, n * tr.getWidth(), 2.0f);
-        g.setColour (hot ? cText : s.col);
-        g.fillRect (tr.getX() + n * tr.getWidth() - 1.5f, y - 6, 3.0f, 12.0f);
+            g.fillRoundedRectangle (tr.getX(), y - 2, std::max (4.0f, hx - tr.getX()), 4.0f, 2.0f);
+
+        // round handle (easier to grab than a thin line)
+        const float r = hot ? 7.5f : 6.5f;
+        g.setColour (juce::Colours::black.withAlpha (0.45f));
+        g.fillEllipse (hx - r, y - r + 1.5f, r * 2, r * 2);
+        g.setColour (s.col);
+        g.fillEllipse (hx - r, y - r, r * 2, r * 2);
+        g.setColour (hot ? cText : s.col.brighter (0.4f));
+        g.drawEllipse (hx - r + 0.75f, y - r + 0.75f, r * 2 - 1.5f, r * 2 - 1.5f, hot ? 1.5f : 1.0f);
     }
 
     // output level
